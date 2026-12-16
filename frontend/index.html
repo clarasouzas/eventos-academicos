@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#17191D" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      try {
+        if (localStorage.getItem('acade-tema') === 'claro') document.documentElement.dataset.tema = 'claro'
+      } catch (erro) {
+        console.warn('Não foi possível carregar a preferência de tema.', erro)
+      }
+    </script>
+    <meta
+      name="description"
+      content="Descubra palestras, minicursos e oficinas do evento acadêmico."
+    />
+    <title>acadê. — Conhecimento em movimento</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,210 +1,142 @@
-# Projeto Final - POS 2026
+# acadê. — Eventos Acadêmicos
 
-Nesse projeto vocês deverão criar **o serviço e o cliente**: uma API REST com Django REST Framework e um cliente web com React (JS) que consome essa API.
+Plataforma para consultar a programação de um evento acadêmico, montar uma agenda de atividades e registrar participação e avaliações. O projeto é composto por uma API Django REST Framework e um cliente React com Vite.
 
-## Instruções
+A interface inicia no tema escuro. O botão de tema permite alternar para o claro e salva a preferência no navegador.
 
-- Criem um fork desse repositório (um por grupo). No momento da criação do fork mudem o nome do repositório para o nome do projeto de vocês.
-- Grupos de no máximo 3 pessoas.
-- Na pasta `docs/` estão as especificações de cada projeto. Sigam a destinada ao seu grupo.
-- Todos os participantes devem ter commits no repositório, tanto no `backend/` quanto no `frontend/`.
-- Substituam esse `README.md` com as informações do projeto e as instruções para rodar.
-- O projeto terá **duas notas**: uma para o serviço e outra para o cliente.
-- O serviço e o cliente devem estar publicados (veja [Deploy](#deploy)). Na data da entrega o projeto será demonstrado a partir dos endereços publicados e serão feitas perguntas referentes à implementação.
-- *Data de entrega*: 18/12/2026
+## Tecnologias e organização
 
-## Opções de projeto
-
-- [Biblioteca Comunitária](docs/biblioteca.md): empréstimo de livros com controle de exemplares e prazos.
-- [Cardápio Digital](docs/cardapio-digital.md): pedidos de uma lanchonete, com itens, total e acompanhamento do preparo.
-- [Eventos Acadêmicos](docs/eventos-academicos.md): inscrição em palestras e minicursos com controle de vagas e presença.
-- [Livro de Receitas](docs/livro-de-receitas.md): receitas enviadas pelos usuários, moderadas e avaliadas.
-- [Cineclube](docs/cineclube.md): sessões de filmes com reserva de lugares.
-- [Imobiliária](docs/imobiliaria.md): imóveis para aluguel com agendamento de visitas.
-- [Adoção de Animais](docs/adocao-de-animais.md): animais de um abrigo e pedidos de adoção.
-- [Fórum de Perguntas](docs/forum-de-perguntas.md): perguntas, respostas, votos e resposta aceita.
-- [Vagas de Estágio](docs/vagas-de-estagio.md): vagas de empresas e candidaturas com currículo.
-- [Campanhas de Doação](docs/campanhas-de-doacao.md): campanhas com meta, pontos de coleta e doações.
-- [Carona Solidária](docs/carona-solidaria.md): caronas oferecidas por motoristas e reservas de vaga.
-- [Chamados de TI](docs/chamados-de-ti.md): abertura e atendimento de chamados de suporte.
-- [Cursos Livres](docs/cursos-livres.md): cursos com aulas, matrícula, progresso e certificado.
-
-## Estrutura do repositório
-
-```
-backend/     # projeto Django (config/, api/, manage.py, requirements.txt)
-frontend/    # projeto React (Vite)
-README.md
+```text
+backend/
+├── api/                 # modelos, serializers, filtros, permissões, views e testes
+├── config/              # configurações e URLs Django
+├── manage.py
+└── requirements.txt
+frontend/
+├── src/api/              # cliente HTTP centralizado
+├── src/components/       # componentes reutilizados
+├── src/hooks/            # hooks de API e paginação
+├── src/pages/            # páginas públicas e do participante
+└── src/pages/admin/      # páginas administrativas
 ```
 
-## Requisitos do serviço (todos os projetos)
+A organização mantém a estrutura direta dos exemplos da disciplina: regras do domínio na API, ViewSets e ações REST, e componentes React separados por responsabilidade.
 
-### Tecnologias
+## Requisitos
 
-- Django + Django REST Framework;
-- `djangorestframework-simplejwt` para autenticação JWT;
-- `django-filter` para filtros;
-- `django-cors-headers` para liberar o acesso do cliente;
-- `drf-spectacular` para a documentação interativa (Swagger) em `/api/docs/`;
-- `Pillow` para os campos de imagem.
+- Python 3.10 ou superior;
+- Node.js 20.19+ ou 22.12+;
+- npm.
 
-Todos os endpoints ficam abaixo de `/api/`.
+## Executar localmente
 
-### Autenticação
+### API
 
-Iguais em todos os projetos, para que o cliente reaproveite o que foi visto na aula de React:
+No PowerShell, na raiz do repositório:
 
-| Método | Endpoint | Quem | Descrição |
-|--------|----------|------|-----------|
-| POST | `/auth/cadastro/` | Público | `{nome, email, senha}`: cria um usuário comum, com `username` igual ao e-mail |
-| POST | `/auth/login/` | Público | `{username, password}` (o e-mail vai em `username`): retorna `{access, refresh}` (`TokenObtainPairView`) |
-| POST | `/auth/renovar/` | Público | `{refresh}`: retorna um novo `{access}` (`TokenRefreshView`) |
-| GET | `/auth/eu/` | Logado | `{id, nome, email, is_staff}` |
-| PATCH | `/auth/eu/` | Logado | altera o `nome` |
-| POST | `/auth/alterar-senha/` | Logado | `{senha_atual, nova_senha}`: **204** se deu certo |
-
-- O cadastro valida a senha com os validadores do Django (`validate_password`) e recusa e-mail repetido;
-- O **administrador** é o usuário com `is_staff = True`, criado pelo `createsuperuser` ou pelo admin do Django. O cadastro nunca cria administradores.
-
-### Permissões
-
-- **Catálogo** (o que o administrador cadastra: livros, produtos, filmes...): leitura pública, escrita só do administrador. Crie uma classe de permissão `SomenteAdminEscreve` e reaproveite nos *ViewSets*;
-- **Dados do usuário** (empréstimos, pedidos, reservas...): exige login. O usuário comum vê só os próprios (filtrando no `get_queryset`); o administrador vê todos;
-- O dono de um registro é sempre o usuário logado (`perform_create` com `serializer.save(usuario=self.request.user)`), nunca um campo enviado pelo cliente;
-- Quando a especificação diz que só o autor pode editar, use uma permissão de objeto (`has_object_permission`).
-
-### Status e ações
-
-- O campo `status` é somente leitura no *serializer*: não muda por `PUT` ou `PATCH`;
-- Cada mudança de status é uma ação `POST` sem corpo (salvo quando a especificação pede), criada com `@action(detail=True, methods=['post'])`, ex.: `POST /emprestimos/3/devolver/`;
-- Uma transição inválida (ex.: devolver um empréstimo cancelado) responde **400** com `{"detail": "mensagem"}`.
-
-### Listas, filtros e imagens
-
-- Paginação global com `PageNumberPagination` e `PAGE_SIZE = 10`: `{"count", "next", "previous", "results"}`;
-- Filtros, busca e ordenação descritos em cada especificação, com `DjangoFilterBackend`, `SearchFilter` e `OrderingFilter`;
-- Campos de imagem com `ImageField`, enviados por `multipart/form-data`. A API retorna a URL completa da imagem;
-- Erros de validação no formato padrão do DRF: `{"campo": ["mensagem"]}`.
-
-### Admin e dados de exemplo
-
-- Todos os *models* registrados no admin do Django, com `__str__`;
-- Os dados de exemplo pedidos na especificação, um administrador e pelo menos dois usuários comuns devem estar cadastrados **no serviço publicado**, com as imagens enviadas por lá (a pasta `media/` não vai para o git). Informe os logins e senhas de teste no `README.md`.
-
-## Requisitos do cliente (todos os projetos)
-
-### Tecnologias
-
-- React com Vite, React Router e a Context API para a autenticação;
-- Endereço da API em uma variável de ambiente (`VITE_API_URL`);
-- Estilização livre (CSS, CSS Modules, Tailwind, biblioteca de componentes...), mas o app deve ter identidade visual própria e funcionar no celular.
-
-### Autenticação no cliente
-
-- Guarda `access` e `refresh` no `localStorage`;
-- Envia `Authorization: Bearer <access>` em toda requisição logada, por uma função única de acesso à API (o *API wrapper*);
-- Ao receber **401**, tenta `POST /auth/renovar/` uma vez e repete a requisição. Se falhar, apaga os tokens e volta para o login;
-- Usa `is_staff` de `GET /auth/eu/` para escolher a navegação e os botões do administrador;
-- Rotas do usuário e do administrador protegidas (redirecionam para o login ou para o início).
-
-### Telas comuns
-
-Todos os projetos têm estas telas, além das descritas na especificação:
-
-| ID | Tela | Endpoints |
-|----|------|-----------|
-| E1 | Cadastro | `POST /auth/cadastro/` e, em seguida, `POST /auth/login/` |
-| E2 | Login | `POST /auth/login/`; depois `GET /auth/eu/` |
-| E3 | Meu perfil (nome, e-mail, sair) | `GET` e `PATCH /auth/eu/` |
-| E4 | Alterar senha (com confirmação da nova senha no app) | `POST /auth/alterar-senha/` |
-
-Em todas as telas com dados da API: indicador de carregamento, mensagem de erro com "Tentar de novo" se a requisição falhar e mensagem própria quando a lista estiver vazia.
-
-### Tratamento de erros
-
-| Resposta | O app faz |
-|----------|-----------|
-| **400** | Mostra as mensagens ao lado de cada campo; mensagens gerais vêm em `detail` ou `non_field_errors` |
-| **401** | Renova o token; se falhar, volta para o login |
-| **403** | "Você não tem permissão para esta ação" |
-| **404** | "Não encontrado" e volta para a lista |
-
-## Deploy
-
-O serviço e o cliente devem estar publicados e funcionando juntos.
-
-### Serviço
-
-Na máquina virtual (Linux) da Azure de vocês:
-
-- **Nome DNS**: configurem um rótulo DNS no IP público da máquina (ex.: `meu-projeto.brazilsouth.cloudapp.azure.com`) e liberem as portas 80 e 443 no grupo de segurança de rede;
-- **Gunicorn** rodando o Django (`gunicorn config.wsgi`), mantido por um serviço do `systemd` para voltar sozinho após reinícios;
-- **nginx** na frente do Gunicorn (proxy reverso), servindo também `/static/` e `/media/` direto das pastas (com `DEBUG=False` o Django não serve esses arquivos). As imagens ficam no disco da máquina e não se perdem entre deploys;
-- **HTTPS** com Let's Encrypt (`certbot --nginx`). É obrigatório: o cliente na Vercel usa HTTPS, e o navegador bloqueia requisições para uma API só em HTTP (*mixed content*);
-- Configurações de produção lidas de variáveis de ambiente (ex.: arquivo `.env` no servidor), nunca commitadas: `SECRET_KEY`, `DEBUG=False` e `ALLOWED_HOSTS` com o nome DNS;
-- `CORS_ALLOWED_ORIGINS` com o endereço do cliente na Vercel (ex.: `https://meu-projeto.vercel.app`) e `CSRF_TRUSTED_ORIGINS` com o endereço da API (para o login no admin);
-- `STATIC_ROOT` definido e `python manage.py collectstatic`, para o admin e o Swagger funcionarem;
-- Banco de dados: SQLite no servidor é suficiente (PostgreSQL é opcional);
-- Para atualizar: `git pull`, `pip install -r requirements.txt`, `migrate`, `collectstatic` e reiniciar o serviço do Gunicorn.
-
-Trecho do nginx para os arquivos e o tamanho máximo dos uploads:
-
-```nginx
-client_max_body_size 5M;
-
-location /static/ {
-    alias /caminho/para/backend/staticfiles/;
-}
-
-location /media/ {
-    alias /caminho/para/backend/media/;
-}
-
-location / {
-    proxy_pass http://unix:/run/gunicorn.sock;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-}
+```powershell
+Copy-Item backend\.env.example .env
 ```
 
-Com o nginx repassando o `X-Forwarded-Proto`, adicionem `SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')` no `settings.py` para as URLs das imagens saírem com `https://`.
+Edite `.env` e defina uma chave `SECRET_KEY` própria para o ambiente local. Em seguida:
 
-### Cliente
-
-- Publicado na [Vercel](https://vercel.com/), com **Root Directory** `frontend`;
-- Variável `VITE_API_URL` definida em **Environment Variables**, apontando para o serviço publicado (ex.: `https://meu-projeto.brazilsouth.cloudapp.azure.com/api`);
-- Um `frontend/vercel.json` que faz todas as rotas abrirem o `index.html`. Sem ele, recarregar uma página como `/livros/3` dá **404**, porque essas rotas só existem no React Router:
-
-```json
-{
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
-}
+```powershell
+python -m venv backend\.venv
+backend\.venv\Scripts\Activate.ps1
+python -m pip install -r backend\requirements.txt
+python backend\manage.py migrate
+python backend\manage.py createsuperuser
+python backend\manage.py runserver
 ```
 
-### No `README.md` do grupo
+A API ficará em `http://localhost:8000/api/`. A documentação Swagger estará em `http://localhost:8000/api/docs/`; o admin do Django, em `http://localhost:8000/admin/`.
 
-- Endereços do serviço, da documentação (`/api/docs/`) e do cliente;
-- Logins e senhas de teste (administrador e usuários comuns);
-- Instruções para rodar localmente (backend e frontend).
+Para executar os testes:
 
-## Critérios comuns de avaliação
+```powershell
+python backend\manage.py test api
+```
 
-### Serviço
+### Cliente web
 
-- [ ] Todos os *models*, endpoints, filtros e ações da especificação;
-- [ ] Regras de negócio validadas na API (não só no cliente), com **400** e mensagem clara;
-- [ ] Permissões: usuário comum não vê nem altera dados de outro usuário; catálogo só alterado pelo administrador;
-- [ ] Autenticação JWT com cadastro, login, renovação, perfil e alteração de senha;
-- [ ] Paginação, upload de imagens e documentação em `/api/docs/`;
-- [ ] Serviço publicado, com `DEBUG=False`, admin e documentação funcionando e os dados de exemplo (com imagens);
-- [ ] `README.md` com os endereços, os logins de teste e as instruções para rodar.
+Em outro terminal:
 
-### Cliente
+```powershell
+Copy-Item frontend\.env.example frontend\.env
+Set-Location frontend
+npm install
+npm run dev
+```
 
-- [ ] Todas as telas da especificação e as telas comuns;
-- [ ] Estados de carregamento, erro e vazio em todas as telas com dados;
-- [ ] Renovação automática do token e rotas protegidas;
-- [ ] Navegação e botões guiados por `is_staff` e pelo status de cada registro;
-- [ ] Formulários com validação e mensagens de erro da API por campo;
-- [ ] Interface estilizada e responsiva;
-- [ ] Cliente publicado na Vercel, usando o serviço publicado, com recarregamento de páginas funcionando.
+O Vite abre o cliente em `http://localhost:5173`. `frontend\.env` deve apontar `VITE_API_URL` para a API e não deve ser commitado.
+
+Para executar os testes do cliente e validar o build:
+
+```powershell
+npm test
+npm run build
+```
+
+## Autenticação e perfis
+
+- O cadastro público cria somente usuários comuns. O login recebe `{ "username": "<e-mail>", "password": "<senha>" }`.
+- O administrador é criado com `createsuperuser` ou pelo admin Django e é reconhecido por `is_staff`.
+- O cliente guarda tokens JWT no `localStorage`, carrega `/auth/eu/` ao iniciar e tenta renovar o token uma vez após uma resposta 401.
+- O menu e as rotas administrativas dependem de `is_staff`; a API continua sendo a autoridade de autorização.
+- O painel em `/admin/painel` resume atividades e inscrições retornadas pela API. A contagem de participantes considera pessoas com pelo menos uma inscrição, inclusive cancelada; não representa todos os usuários cadastrados.
+- Os indicadores do painel carregam todas as páginas das listagens. Para volumes grandes, essa consulta pode levar mais tempo.
+- Requisições simultâneas compartilham a renovação de token; sair invalida renovações pendentes no cliente. Falhas temporárias de rede não apagam os tokens.
+- No formulário de atividades, as datas são apresentadas no fuso local do navegador e enviadas com informação de fuso. Uma data existente não modificada conserva o instante original.
+
+## Endpoints
+
+Todos os recursos ficam abaixo de `/api/`.
+
+| Método | Endpoint | Acesso |
+|---|---|---|
+| POST | `/auth/cadastro/` | Público |
+| POST | `/auth/login/` | Público |
+| POST | `/auth/renovar/` | Público |
+| GET, PATCH | `/auth/eu/` | Usuário autenticado |
+| POST | `/auth/alterar-senha/` | Usuário autenticado |
+| GET | `/palestrantes/`, `/palestrantes/{id}/` | Público |
+| POST, PATCH, DELETE | `/palestrantes/`, `/palestrantes/{id}/` | Administrador |
+| GET | `/atividades/`, `/atividades/{id}/` | Público |
+| POST, PATCH, DELETE | `/atividades/`, `/atividades/{id}/` | Administrador |
+| GET | `/atividades/{id}/inscritos/` | Administrador |
+| GET, POST | `/inscricoes/` | Usuário autenticado; POST para participante |
+| POST | `/inscricoes/{id}/cancelar/` | Dono ou administrador |
+| POST | `/inscricoes/{id}/presenca/` | Administrador |
+| POST | `/inscricoes/{id}/avaliar/` | Participante presente |
+| GET | `/inscricoes/certificado/` | Participante |
+
+A programação aceita filtros `tipo`, `data`, `palestrante` e `com_vagas`, busca por título/palestrante e ordenação por `inicio` ou `titulo`. Inscrições aceitam filtros `status` e `atividade` e ordenação por `atividade__inicio`. As listas são paginadas em dez itens.
+
+## Regras aplicadas pela API
+
+- Inscrições ativas dependem de vaga e não podem se sobrepor para o mesmo participante.
+- Uma inscrição ativa por participante e atividade; após cancelar, uma nova inscrição pode ser criada.
+- Inscrição e cancelamento só são aceitos antes do início.
+- Apenas administradores registram presença, depois do início da atividade.
+- Somente o participante presente avalia, uma única vez.
+- `status`, participante, carga horária e vagas restantes não podem ser definidos pelo cliente.
+
+## Publicação
+
+### Backend
+
+Configure no ambiente de produção `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` e `CSRF_TRUSTED_ORIGINS`. Use HTTPS atrás de proxy com `X-Forwarded-Proto`, rode `migrate` e `collectstatic` e sirva `staticfiles/` e `media/` pelo servidor web. O projeto inclui `STATIC_ROOT`, `MEDIA_ROOT` e `SECURE_PROXY_SSL_HEADER`; os arquivos enviados ficam em `backend/media/` e não devem ser incluídos no Git.
+
+### Frontend
+
+Configure `VITE_API_URL` para o endereço HTTPS da API, com sufixo `/api`, e publique a pasta `frontend/` na Vercel. `frontend/vercel.json` encaminha rotas do React Router para `index.html`.
+
+## Estado da entrega
+
+O código e os fluxos locais estão implementados. A publicação do serviço e do cliente, o cadastro de dados reais/de demonstração e a inclusão de credenciais de teste dependem dos ambientes e contas de deploy do grupo; nenhuma credencial é armazenada neste repositório.
+
+## Referências da disciplina
+
+- [Especificação Eventos Acadêmicos](docs/eventos-academicos.md)
+- [API Django de referência](https://github.com/dvcirilo-ifrn/pos-agendamentos-api)
+- [Cliente React de referência](https://github.com/dvcirilo-ifrn/pos-escola-de-musica-web)
