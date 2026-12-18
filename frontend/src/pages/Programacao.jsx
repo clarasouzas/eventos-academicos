@@ -42,6 +42,15 @@ export default function Programacao() {
       .includes(busca.toLowerCase())
     return correspondeDia && correspondeTipo && correspondeBusca && (!comVagas || item.vagas_restantes > 0)
   })
+  const atividadesPorDia = useMemo(() => {
+    const grupos = new Map()
+    atividades.forEach(atividade => {
+      const dia = atividade.inicio.slice(0, 10)
+      if (!grupos.has(dia)) grupos.set(dia, [])
+      grupos.get(dia).push(atividade)
+    })
+    return [...grupos.entries()].sort(([diaA], [diaB]) => diaA.localeCompare(diaB))
+  }, [atividades])
 
   return (
     <div className="container pagina">
@@ -102,15 +111,20 @@ export default function Programacao() {
       {!carregando && !erro && atividades.length > 0 && (
         <p className="resultado-lista">{atividades.length} {atividades.length === 1 ? 'atividade encontrada' : 'atividades encontradas'}</p>
       )}
-      <div className="lista-atividades">
-        {atividades.map(atividade => (
-          <CartaoAtividade
-            atividade={atividade}
-            inscrita={atividadesInscritas.has(atividade.id)}
-            key={atividade.id}
-          />
-        ))}
-      </div>
+      {atividadesPorDia.map(([dia, atividadesDoDia]) => (
+        <section className="programacao-dia" key={dia} aria-labelledby={`dia-${dia}`}>
+          <h2 id={`dia-${dia}`}>{dataLocal(`${dia}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2>
+          <div className="lista-atividades">
+            {atividadesDoDia.map(atividade => (
+              <CartaoAtividade
+                atividade={atividade}
+                inscrita={atividadesInscritas.has(atividade.id)}
+                key={atividade.id}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

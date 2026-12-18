@@ -275,7 +275,7 @@ class AtividadeViewSet(viewsets.ModelViewSet):
         return AtividadeSerializer
 
     def get_queryset(self):
-        return Atividade.objects.prefetch_related("palestrantes")
+        return Atividade.objects.prefetch_related("palestrantes").distinct()
 
     @transaction.atomic
     def create(self, request, *args, **kwargs):
@@ -283,11 +283,14 @@ class AtividadeViewSet(viewsets.ModelViewSet):
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
+        atividade = self.get_object()
+        Atividade.objects.select_for_update().get(pk=atividade.pk)
         return super().update(request, *args, **kwargs)
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         atividade = self.get_object()
+        Atividade.objects.select_for_update().get(pk=atividade.pk)
         if atividade.inscricoes.exists():
             raise ValidationError(
                 {"detail": "Não é possível excluir uma atividade com inscrições."}
