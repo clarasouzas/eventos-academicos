@@ -2,7 +2,7 @@ import { useApi } from '../hooks/useApi.js'
 import Carregando from '../components/Carregando.jsx'
 import Erro from '../components/Erro.jsx'
 import Vazio from '../components/Vazio.jsx'
-import { dataLocal } from '../formatos.js'
+import { dataLocal, tipoLegivel } from '../formatos.js'
 import Marca from '../components/Marca.jsx'
 
 export default function Certificado() {
@@ -29,7 +29,7 @@ export default function Certificado() {
           <ul>
             {dados.atividades.map((atividade, indice) => (
               <li key={`${atividade.titulo}-${indice}`}>
-                <span><strong>{atividade.titulo}</strong><small>{dataLocal(atividade.inicio, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
+                <span><strong>{atividade.titulo}</strong><small>{tipoLegivel(atividade.tipo)} · {dataLocal(atividade.inicio, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
                 <span>{atividade.carga_horaria}h</span>
               </li>
             ))}

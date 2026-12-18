@@ -14,11 +14,17 @@ export default function Avaliar() {
   const [nota, setNota] = useState('')
   const [comentario, setComentario] = useState('')
   const [erro, setErro] = useState(null)
+  const [erroNota, setErroNota] = useState('')
   const [enviando, setEnviando] = useState(false)
 
   async function enviar(evento) {
     evento.preventDefault()
     setErro(null)
+    if (!nota) {
+      setErroNota('Selecione uma nota de 1 a 5 estrelas.')
+      return
+    }
+    setErroNota('')
     setEnviando(true)
     try {
       await api(`/inscricoes/${id}/avaliar/`, {
@@ -45,14 +51,16 @@ export default function Avaliar() {
         <p>{inscricao.dados?.atividade_resumo?.titulo}</p>
         {erro && <Erro erro={erro} />}
         <form onSubmit={enviar}>
-          <label className="campo">
-            Sua nota
-            <select required value={nota} onChange={evento => setNota(evento.target.value)}>
-              <option value="">Escolha de 1 a 5</option>
-              {[5, 4, 3, 2, 1].map(valor => <option key={valor} value={valor}>{valor} {valor === 1 ? 'estrela' : 'estrelas'}</option>)}
-            </select>
+          <div className="campo">
+            <span>Sua nota</span>
+            <div className="seletor-estrelas" role="group" aria-label="Selecione uma nota de 1 a 5 estrelas">
+              {[1, 2, 3, 4, 5].map(valor => (
+                <button aria-pressed={Number(nota) >= valor} aria-label={`${valor} ${valor === 1 ? 'estrela' : 'estrelas'}`} className={Number(nota) >= valor ? 'estrela selecionada' : 'estrela'} key={valor} onClick={() => { setNota(String(valor)); setErroNota('') }} type="button">★</button>
+              ))}
+            </div>
+            {erroNota && <span className="erro-campo" role="alert">{erroNota}</span>}
             <CampoErro erro={erro?.dados?.nota} />
-          </label>
+          </div>
           <label className="campo">
             Comentário (opcional)
             <textarea maxLength="4000" onChange={evento => setComentario(evento.target.value)} rows="5" value={comentario} />

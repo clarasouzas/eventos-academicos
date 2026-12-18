@@ -21,6 +21,25 @@ from .models import Atividade, Inscricao, Palestrante, User
 
 
 class ConfiguracaoAmbienteTests(SimpleTestCase):
+    def test_origens_locais_sao_padrao_quando_cors_nao_esta_configurado(self):
+        with TemporaryDirectory() as diretorio:
+            raiz = Path(diretorio)
+            config = raiz / "backend" / "config"
+            config.mkdir(parents=True)
+            settings = config / "settings.py"
+            shutil.copyfile(
+                Path(__file__).resolve().parent.parent / "config" / "settings.py",
+                settings,
+            )
+            origens_locais = [
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+            ]
+            for ambiente in ({}, {"CORS_ALLOWED_ORIGINS": ""}):
+                with patch.dict(os.environ, ambiente, clear=True):
+                    valores = runpy.run_path(str(settings))
+                    self.assertEqual(valores["CORS_ALLOWED_ORIGINS"], origens_locais)
+
     def test_carrega_env_do_backend_e_preserva_prioridade_da_raiz(self):
         with TemporaryDirectory() as diretorio:
             raiz = Path(diretorio)

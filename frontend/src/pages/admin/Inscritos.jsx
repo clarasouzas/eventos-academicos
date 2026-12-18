@@ -12,6 +12,7 @@ export default function AdminInscritos() {
   const atividade = useApi(`/atividades/${id}/`)
   const [tentativa, setTentativa] = useState(0)
   const [erroAcao, setErroAcao] = useState(null)
+  const [sucesso, setSucesso] = useState('')
   const [enviando, setEnviando] = useState(null)
   const inscritos = useApi(`/atividades/${id}/inscritos/?page=${tentativa + 1}`)
   const dados = atividade.dados
@@ -19,12 +20,14 @@ export default function AdminInscritos() {
 
   async function registrar(inscricao, presente) {
     setErroAcao(null)
+    setSucesso('')
     setEnviando(inscricao.id)
     try {
       await api(`/inscricoes/${inscricao.id}/presenca/`, {
         method: 'POST',
         body: { presente },
       })
+      setSucesso(`Presença registrada como ${presente ? 'presente' : 'ausente'}.`)
       inscritos.recarregar()
     } catch (falha) {
       setErroAcao(falha)
@@ -42,9 +45,10 @@ export default function AdminInscritos() {
         <div><span className="sobretitulo texto-verde">CONTROLE DE PRESENÇA</span><h1>{dados?.titulo}</h1><p>{dataLocal(dados?.inicio)} · {horario(dados?.inicio)} — {horario(dados?.fim)}</p></div>
       </div>
       {!inicio && <div className="alerta alerta-neutra">O registro de presença será liberado após o início da atividade.</div>}
+      {sucesso && <div className="alerta alerta-sucesso" role="status">{sucesso}</div>}
       {erroAcao && <Erro erro={erroAcao} />}
       {inscritos.erro && <Erro erro={inscritos.erro} tentarNovamente={inscritos.recarregar} />}
-      {!inscritos.erro && inscritos.dados?.results?.length === 0 && <Vazio>Ninguém inscrito nesta atividade.</Vazio>}
+      {!inscritos.erro && inscritos.dados?.results?.length === 0 && <Vazio>Ninguém inscrito</Vazio>}
       {inscritos.dados?.results?.length > 0 && (
         <div className="tabela-conteiner">
           <table>

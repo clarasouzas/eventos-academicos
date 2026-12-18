@@ -19,7 +19,7 @@ export default function Palestrantes() {
       </div>
       {carregando && itens.length === 0 && <Carregando texto="Buscando palestrantes..." />}
       {erro && <Erro erro={erro} tentarNovamente={recarregar} />}
-      {!carregando && !erro && itens.length === 0 && <Vazio>Palestrantes em breve.</Vazio>}
+      {!carregando && !erro && itens.length === 0 && <Vazio>Palestrantes em breve</Vazio>}
       <div className="grade-palestrantes">
         {itens.map(palestrante => <CartaoPalestrante key={palestrante.id} palestrante={palestrante} />)}
       </div>

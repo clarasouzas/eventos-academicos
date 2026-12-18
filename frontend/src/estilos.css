@@ -196,6 +196,9 @@ p { line-height: 1.65; }
 .pagina-vazia p { color: var(--muted); }
 
 .lista-agenda { display: flex; flex-direction: column; gap: 11px; }
+.agenda-grupo { display: flex; flex-direction: column; gap: 11px; }
+.agenda-dia-titulo { margin: 20px 0 2px; color: var(--muted); font-size: .9rem; font-weight: 700; letter-spacing: .02em; text-transform: capitalize; }
+.agenda-grupo:first-child .agenda-dia-titulo { margin-top: 0; }
 .item-agenda { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 20px; padding: 20px; border: 1px solid var(--borda); border-radius: 9px; background: #fff; }
 .agenda-data { display: flex; width: 56px; height: 60px; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; color: #426c49; background: #edf4e9; }
 .agenda-data strong { font: 700 1.25rem Manrope, sans-serif; }
@@ -209,6 +212,10 @@ p { line-height: 1.65; }
 .status-ausente { color: #89514a; background: #f9ece9; }
 .status-cancelado { color: #6d7474; background: #eceeed; }
 .nota { color: #537d47; font-size: .84rem; font-weight: 700; }
+.seletor-estrelas { display: flex; gap: 5px; }
+.estrela { display: grid; width: 42px; height: 42px; place-items: center; padding: 0; border: 1px solid var(--borda); border-radius: 9px; color: var(--muted); background: var(--superficie-secundaria); font-size: 1.55rem; line-height: 1; }
+.estrela.selecionada { color: #f5b942; border-color: #f5b942; background: var(--destaque-fundo); }
+.estrela:hover { color: #f5b942; border-color: #f5b942; }
 
 .certificado-acoes { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
 .certificado-acoes h1 { margin: 9px 0 0; font-size: 2.4rem; }
@@ -401,6 +408,7 @@ td small { margin-top: 4px; color: #7b8888; font-size: .78rem; }
   .item-agenda { grid-template-columns: 53px 1fr; gap: 12px; padding: 14px; }
   .agenda-data { width: 50px; height: 54px; }
   .agenda-acoes { grid-column: 2; flex-wrap: wrap; }
+  .agenda-dia-titulo { margin-top: 15px; }
   .certificado-acoes { align-items: flex-start; flex-direction: column; }
   .certificado-acoes h1 { font-size: 2rem; }
   .certificado-borda { padding: 28px 17px; }
@@ -530,6 +538,8 @@ body { background: var(--fundo); color: var(--texto); }
 .cartao-atividade:hover, .cartao-palestrante:hover { border-color: var(--destaque); box-shadow: var(--sombra); }
 .cartao-hora, .seta-cartao, .nota, .form-secao > span { color: var(--destaque); }
 .linha-tempo { background: var(--borda); }
+.programacao-dia { margin-top: 32px; }
+.programacao-dia h2 { margin: 0 0 14px; color: var(--texto); font-size: 1.3rem; text-transform: capitalize; }
 .cartao-corpo h3 a:hover { color: var(--destaque); }
 .cartao-rodape, .acoes-form, .painel-atividade, .painel-acoes > a { border-color: var(--borda); }
 .cartao-rodape { color: var(--muted); }
