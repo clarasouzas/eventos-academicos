@@ -22,7 +22,7 @@ dist-ssr/
 # Variáveis de ambiente (commite só o .env.example)
 .env
 .env.*
-!.env.example
+
 
 # Logs
 logs/
