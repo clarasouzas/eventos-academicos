@@ -35,7 +35,7 @@ export default function AdminPalestrantes() {
       {erro && <Erro erro={erro} tentarNovamente={recarregar} />}
       {location.state?.sucesso && <div className="alerta alerta-sucesso" role="status">{location.state.sucesso}</div>}
       {erroAcao && <Erro erro={erroAcao} />}
-      {!carregando && !erro && itens.length === 0 && <Vazio>Cadastre o primeiro palestrante.</Vazio>}
+      {!carregando && !erro && itens.length === 0 && <Vazio>Cadastre o primeiro palestrante</Vazio>}
       <div className="lista-admin-palestrantes">
         {itens.map(palestrante => (
           <article className="linha-palestrante" key={palestrante.id}>

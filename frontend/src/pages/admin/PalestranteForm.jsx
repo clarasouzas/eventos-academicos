@@ -14,6 +14,7 @@ export default function AdminPalestranteForm() {
   const existente = useApi(id ? `/palestrantes/${id}/` : null, Boolean(id))
   const [formulario, setFormulario] = useState({ nome: '', instituicao: '', minibio: '' })
   const [foto, setFoto] = useState(null)
+  const [previewFoto, setPreviewFoto] = useState(null)
   const [erro, setErro] = useState(null)
   const [enviando, setEnviando] = useState(false)
 
@@ -26,6 +27,16 @@ export default function AdminPalestranteForm() {
       })
     }
   }, [existente.dados])
+
+  useEffect(() => {
+    if (!foto) {
+      setPreviewFoto(null)
+      return undefined
+    }
+    const url = URL.createObjectURL(foto)
+    setPreviewFoto(url)
+    return () => URL.revokeObjectURL(url)
+  }, [foto])
 
   function atualizar(evento) {
     setFormulario(atual => ({ ...atual, [evento.target.name]: evento.target.value }))
@@ -66,7 +77,7 @@ export default function AdminPalestranteForm() {
         <label className="campo campo-largo">Minibio<textarea name="minibio" onChange={atualizar} rows="5" value={formulario.minibio} /><CampoErro erro={erro?.dados?.minibio} /></label>
         <div className="form-secao campo-largo"><span>02</span><div><h2>Foto</h2><p>Uma imagem para o perfil do palestrante.</p></div></div>
         <label className="campo campo-largo">Foto<input accept="image/*" onChange={evento => setFoto(evento.target.files?.[0] || null)} type="file" /><CampoErro erro={erro?.dados?.foto} /></label>
-        {existente.dados?.foto && <img className="miniatura-form" src={imagemUrl(existente.dados.foto)} alt="Foto atual do palestrante" />}
+        {(previewFoto || existente.dados?.foto) && <img className="miniatura-form" src={previewFoto || imagemUrl(existente.dados.foto)} alt={previewFoto ? 'Pré-visualização da nova foto' : 'Foto atual do palestrante'} />}
         <div className="acoes-form campo-largo">
           <Link className="botao botao-contorno" to="/admin/palestrantes">Cancelar</Link>
           <button className="botao botao-primario" disabled={enviando} type="submit">{enviando ? 'Salvando...' : 'Salvar palestrante'}</button>
