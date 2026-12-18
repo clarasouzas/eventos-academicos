@@ -13,8 +13,8 @@ User = get_user_model()
 
 
 class CadastroSerializer(serializers.ModelSerializer):
-    nome = serializers.CharField(source="first_name", max_length=150)
-    senha = serializers.CharField(source="password", write_only=True)
+    nome = serializers.CharField(source="first_name", max_length=150, help_text="Nome do participante.")
+    senha = serializers.CharField(source="password", write_only=True, help_text="Senha validada pelas regras configuradas no Django.")
 
     class Meta:
         model = User
@@ -121,8 +121,8 @@ class PalestranteSerializer(serializers.ModelSerializer):
 
 class AtividadeSerializer(serializers.ModelSerializer):
     palestrantes = PalestranteSerializer(many=True, read_only=True)
-    carga_horaria = serializers.FloatField(read_only=True)
-    vagas_restantes = serializers.IntegerField(read_only=True)
+    carga_horaria = serializers.FloatField(read_only=True, help_text="Duração entre início e fim, em horas.")
+    vagas_restantes = serializers.IntegerField(read_only=True, help_text="Vagas menos inscrições com status inscrito ou presente.")
 
     class Meta:
         model = Atividade
@@ -147,6 +147,7 @@ class AtividadeGerenciarSerializer(serializers.ModelSerializer):
         many=True,
         queryset=Palestrante.objects.all(),
         allow_empty=False,
+        help_text="IDs dos palestrantes. Informe ao menos um.",
     )
 
     class Meta:
@@ -197,6 +198,7 @@ class InscricaoSerializer(serializers.ModelSerializer):
     atividade = serializers.PrimaryKeyRelatedField(
         queryset=Atividade.objects.all(),
         write_only=True,
+        help_text="ID da atividade na qual o participante deseja se inscrever.",
     )
     atividade_resumo = AtividadeResumoSerializer(source="atividade", read_only=True)
     participante = ParticipanteResumoSerializer(read_only=True)
@@ -255,4 +257,4 @@ class AvaliacaoSerializer(serializers.ModelSerializer):
 
 
 class PresencaSerializer(serializers.Serializer):
-    presente = serializers.BooleanField()
+    presente = serializers.BooleanField(help_text="true para presente; false para ausente.")

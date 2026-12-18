@@ -1,16 +1,53 @@
 from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import runpy
+import shutil
+from tempfile import TemporaryDirectory
 from threading import Barrier
+from unittest.mock import patch
 
 from django.contrib import admin
 from django.db import close_old_connections, connection
-from django.test import RequestFactory, TransactionTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from drf_spectacular.generators import SchemaGenerator
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
 from .models import Atividade, Inscricao, Palestrante, User
+
+
+class ConfiguracaoAmbienteTests(SimpleTestCase):
+    def test_carrega_env_do_backend_e_preserva_prioridade_da_raiz(self):
+        with TemporaryDirectory() as diretorio:
+            raiz = Path(diretorio)
+            backend = raiz / "backend"
+            config = backend / "config"
+            config.mkdir(parents=True)
+            settings = config / "settings.py"
+            shutil.copyfile(Path(__file__).resolve().parent.parent / "config" / "settings.py", settings)
+            (backend / ".env").write_text(
+                "CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173\n",
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {}, clear=True):
+                valores = runpy.run_path(str(settings))
+                self.assertEqual(
+                    valores["CORS_ALLOWED_ORIGINS"],
+                    ["http://localhost:5173", "http://127.0.0.1:5173"],
+                )
+            (raiz / ".env").write_text(
+                "CORS_ALLOWED_ORIGINS=https://frontend.example\n", encoding="utf-8"
+            )
+            with patch.dict(os.environ, {}, clear=True):
+                valores = runpy.run_path(str(settings))
+                self.assertEqual(valores["CORS_ALLOWED_ORIGINS"], ["https://frontend.example"])
+            with patch.dict(os.environ, {"CORS_ALLOWED_ORIGINS": "https://env.example"}, clear=True):
+                valores = runpy.run_path(str(settings))
+                self.assertEqual(valores["CORS_ALLOWED_ORIGINS"], ["https://env.example"])
 
 
 class EventosAPITests(APITestCase):
@@ -56,6 +93,56 @@ class EventosAPITests(APITestCase):
             {"atividade": atividade.pk},
             format="json",
         )
+
+    @override_settings(CORS_ALLOWED_ORIGINS=["http://localhost:5173", "http://127.0.0.1:5173"])
+    def test_cors_preflight_e_get_apenas_para_origens_permitidas(self):
+        for origem in ("http://localhost:5173", "http://127.0.0.1:5173"):
+            for rota in ("palestrante-list", "atividade-list", "eu"):
+                with self.subTest(origem=origem, rota=rota):
+                    preflight = self.client.options(
+                        reverse(rota),
+                        HTTP_ORIGIN=origem,
+                        HTTP_ACCESS_CONTROL_REQUEST_METHOD="GET",
+                        HTTP_ACCESS_CONTROL_REQUEST_HEADERS="authorization,content-type",
+                    )
+                    self.assertEqual(preflight.status_code, 200)
+                    self.assertEqual(preflight["access-control-allow-origin"], origem)
+                    self.assertIn("authorization", preflight["access-control-allow-headers"])
+                    resposta = self.client.get(reverse(rota), HTTP_ORIGIN=origem)
+                    self.assertEqual(resposta["access-control-allow-origin"], origem)
+                    self.assertEqual(resposta.status_code, 401 if rota == "eu" else 200)
+        negado = self.client.options(
+            reverse("palestrante-list"),
+            HTTP_ORIGIN="https://nao-autorizado.example",
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD="GET",
+        )
+        self.assertNotIn("access-control-allow-origin", negado)
+
+    def test_schema_documenta_acesso_publico_tokens_e_certificado(self):
+        schema = SchemaGenerator().get_schema(request=None, public=True)
+        paths = schema["paths"]
+        componentes = schema["components"]["schemas"]
+        self.assertIn({}, paths["/api/atividades/"]["get"]["security"])
+        self.assertIn({}, paths["/api/palestrantes/"]["get"]["security"])
+        self.assertNotIn({}, paths["/api/inscricoes/"]["get"]["security"])
+        self.assertEqual(
+            paths["/api/auth/login/"]["post"]["responses"]["200"]["content"]
+            ["application/json"]["schema"]["$ref"],
+            "#/components/schemas/TokensLogin",
+        )
+        self.assertEqual(set(componentes["TokensLogin"]["properties"]), {"access", "refresh"})
+        self.assertEqual(
+            set(componentes["Certificado"]["properties"]),
+            {"participante", "atividades", "carga_horaria_total"},
+        )
+        self.assertEqual(
+            componentes["AtividadeGerenciarRequest"]["properties"]["imagem"]["format"],
+            "binary",
+        )
+        parametros = paths["/api/atividades/{id}/inscritos/"]["get"]["parameters"]
+        self.assertEqual({item["name"] for item in parametros}, {"id", "page"})
+        resposta_invalida = paths["/api/inscricoes/"]["post"]["responses"]["400"]
+        self.assertIn("examples", resposta_invalida["content"]["application/json"])
 
     def test_cadastro_login_e_perfil(self):
         cadastro = self.client.post(

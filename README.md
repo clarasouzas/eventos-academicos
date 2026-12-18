@@ -40,6 +40,12 @@ Copy-Item backend\.env.example .env
 
 Edite `.env` e defina uma chave `SECRET_KEY` própria para o ambiente local. Em seguida:
 
+O backend também aceita `backend\.env`. Variáveis já definidas no ambiente
+têm prioridade, seguidas pelas do `.env` na raiz e, por fim, pelas de
+`backend\.env`. Em `CORS_ALLOWED_ORIGINS`, informe as origens do frontend;
+o exemplo inclui `http://localhost:5173` e `http://127.0.0.1:5173`.
+Reinicie o Django depois de alterar o arquivo.
+
 ```powershell
 python -m venv backend\.venv
 backend\.venv\Scripts\Activate.ps1
@@ -50,6 +56,7 @@ python backend\manage.py runserver
 ```
 
 A API ficará em `http://localhost:8000/api/`. A documentação Swagger estará em `http://localhost:8000/api/docs/`; o admin do Django, em `http://localhost:8000/admin/`.
+O schema OpenAPI está em `http://localhost:8000/api/schema/`. No Swagger, obtenha os tokens em `/api/auth/login/` e use **Authorize** com o token `access` para testar rotas protegidas.
 
 Para executar os testes:
 

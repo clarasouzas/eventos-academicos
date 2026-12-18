@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / ".env")
+load_dotenv(BASE_DIR / ".env")
 
 DEBUG = os.getenv("DEBUG", "True").lower() == "true"
 SECRET_KEY = os.getenv("SECRET_KEY")
@@ -129,8 +130,60 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Eventos Acadêmicos API",
-    "DESCRIPTION": "API para programação, inscrições e presença em eventos acadêmicos.",
+    "TITLE": "ACADÊ — API de Eventos Acadêmicos",
+    "DESCRIPTION": """
+## Apresentação
+
+A API do ACADÊ disponibiliza os serviços necessários para gerenciamento e
+consulta de atividades acadêmicas, palestrantes, inscrições e certificados
+de participação. Visitantes consultam a programação; participantes montam sua
+agenda e avaliam atividades; administradores gerenciam o catálogo e a presença.
+
+Esta API utiliza Django REST Framework e autenticação JWT com Simple JWT.
+A versão do contrato é a indicada no cabeçalho desta documentação.
+Para explorar as operações, expanda uma rota e use **Try it out**; o schema
+OpenAPI está disponível em `/api/schema/`.
+
+## Autenticação
+
+1. Envie o e-mail em `username` e a senha em `password` para
+   `POST /api/auth/login/`. A resposta contém `access` e `refresh`.
+2. Nas operações protegidas, envie `Authorization: Bearer <access>`. No Swagger,
+   use **Authorize** e informe o token de acesso, sem o prefixo `Bearer`.
+3. Para renovar o acesso, envie `{"refresh": "<refresh>"}` para
+   `POST /api/auth/renovar/`.
+
+O cadastro público cria participantes, nunca administradores. O administrador
+é um usuário com `is_staff`. Consultas ao catálogo são públicas; alterações
+no catálogo e registro de presença exigem administrador. Os participantes
+acessam apenas as próprias inscrições.
+
+## Formatos e erros
+
+As listas paginadas retornam `count`, `next`, `previous` e `results`, com
+até 10 resultados por página. Datas e horários usam ISO 8601. Para enviar
+imagens, use `multipart/form-data`; na escrita de atividades, envie os IDs
+dos palestrantes. As respostas de leitura incluem os dados dos palestrantes.
+
+- **200/201**: operação concluída; **204**: concluída sem conteúdo.
+- **400**: dados inválidos ou regra de negócio; campos podem conter listas
+  de mensagens, enquanto erros gerais podem aparecer em `detail`.
+- **401**: autenticação ausente ou inválida; **403**: acesso não autorizado.
+- **404**: recurso não encontrado ou não visível ao usuário.
+- **503**: banco temporariamente ocupado durante uma inscrição; tente novamente.
+
+Os exemplos são ilustrativos; IDs e horários devem corresponder a dados
+existentes no ambiente utilizado.
+""",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "TAGS": [
+        {"name": "Autenticação", "description": "Cadastro e tokens JWT."},
+        {"name": "Usuários", "description": "Dados e senha do usuário autenticado."},
+        {"name": "Atividades", "description": "Programação e inscritos de cada atividade."},
+        {"name": "Palestrantes", "description": "Consulta e gerenciamento de palestrantes."},
+        {"name": "Inscrições", "description": "Inscrição, cancelamento, presença e avaliação."},
+        {"name": "Certificados", "description": "Atividades com presença e carga horária."},
+    ],
 }

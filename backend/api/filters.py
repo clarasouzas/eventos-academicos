@@ -6,9 +6,9 @@ from .models import Atividade, Inscricao
 
 
 class AtividadeFilter(FilterSet):
-    data = django_filters.DateFilter(field_name="inicio", lookup_expr="date")
-    palestrante = django_filters.NumberFilter(field_name="palestrantes__id")
-    com_vagas = django_filters.BooleanFilter(method="filtrar_com_vagas")
+    data = django_filters.DateFilter(field_name="inicio", lookup_expr="date", label="Data de início (AAAA-MM-DD)")
+    palestrante = django_filters.NumberFilter(field_name="palestrantes__id", label="ID do palestrante")
+    com_vagas = django_filters.BooleanFilter(method="filtrar_com_vagas", label="Somente atividades com vagas quando true")
 
     class Meta:
         model = Atividade
